@@ -1,6 +1,6 @@
-# CareSetu Voice — Hindi voice intake → real clinic booking
+# CareSetu Voice — Multilingual voice intake → real clinic booking
 
-Voice-first post-discharge follow-up for Hindi-speaking caregivers: speak a 60-second intake,
+Voice-first post-discharge follow-up for caregivers speaking Hindi today — Tamil, Telugu, Marathi, Bengali, Kannada port as prompt packs with per-turn auto-detect, no architecture change: speak a 60-second intake,
 hold a live clinic slot, hear the reference ID spoken aloud, get an SMS recap, track it live —
 with deterministic emergency screening before any AI step.
 Built for Build for Bharat (Scaler × Wispr Flow), Healthcare access theme. Solo entry.

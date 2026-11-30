@@ -5,9 +5,9 @@
 ---
 
 # CareSetu Voice
-## Hindi voice intake → real clinic booking, guarded end to end
+## Multilingual voice intake → real clinic booking, guarded end to end
 
-Solo entry · Build for Bharat Round 2 · Healthcare access · Hindi-first, works in Hinglish
+Solo entry · Build for Bharat Round 2 · Healthcare access · Hindi live today, Hinglish in; same loop ports per language
 
 > Speaker note (30s): "My mother waited 4 hours at a clinic counter for a 2-minute slot. CareSetu books that slot with one Hindi phone call — and proves it with a booking ID the judges can check live."
 
@@ -29,7 +29,8 @@ _Image: clinic counter queue photo_
 
 - **Meera, 38, Patna** — Hindi-speaking mother of two, caring for her 65-year-old father, paper slip in hand, no English typing, baby on her hip.
 - **Clinic coordinators** — take over the same record without re-asking, via an operator view with full audit trail.
-- Scale: ~100,000 discharges/day nationally; 528M Hindi mother-tongue speakers. Even 1% kept in follow-up ≈ 1,000 extra kept reviews/day.
+- Scale: ~100,000 discharges/day nationally; 528M Hindi mother-tongue speakers inside a far larger low-literacy caregiver base. Even 1% kept in follow-up ≈ 1,000 extra kept reviews/day.
+- Hindi is the live language pack (verbatim scripts + Hinglish + Devanagari/Roman mix); Tamil, Telugu, Marathi, Bengali, Kannada ship as translated prompt packs with per-turn auto-detect — no architecture change.
 
 _Image: caregiver with phone + elderly parent illustration_
 
@@ -47,7 +48,17 @@ _Image: 4-panel flow — mic → slots → CONFIRM → ref ID + tracker_
 
 ---
 
-# 4. Live proof, not slides
+# 4. Multilingual by design
+
+- One loop, many language packs: Hindi pack live (verbatim scripts + Hinglish code-switch + Devanagari/Roman mix); Tamil, Telugu, Marathi, Bengali, Kannada ship as translated prompt packs with per-turn auto-detect — no architecture change.
+- What carries over: barge-in rules, backchannel handling, digit/number formats, tap-confirm thresholds. Only the verbatim strings swap.
+- Why it wins: the same 60-second loop in Patna, Madurai, and Pune — Bharat's language spread is the moat, not a checkbox.
+
+_Image: language packs row — HI live badge + Tamil, Telugu, Marathi, Bengali, Kannada queued_
+
+---
+
+# 5. Live proof, not slides
 
 - One booking, one ID across three surfaces: spoken aloud, `CS-XXXXX` on screen, same UID in the tracker and the Cal.com dashboard.
 - Tracker timeline per booking: `listening → confirming → booked → sms_sent`, polled every 2 seconds.
@@ -57,7 +68,7 @@ _Image: screenshot — booked panel with ref ID + sms_sent + timeline_
 
 ---
 
-# 5. What Florence / CareLine / Practo lack
+# 6. What Florence / CareLine / Practo lack
 
 - Spoken reference repeated aloud for low-literacy confirmation — they show text, we speak it.
 - Deterministic emergency screen BEFORE any AI: "seene me dard" → verbatim 108 script + warm transfer, LLM never in that path.
@@ -68,7 +79,7 @@ _Image: red 108 panel screenshot + audit log excerpt_
 
 ---
 
-# 6. Safety is the architecture
+# 7. Safety is the architecture
 
 - State machine VERIFY → CONSENT → COLLECT → BOOK → DONE, ESCALATE reachable from any state.
 - No diagnosis, no prescription, no payment collection — ever. Refusals are verbatim Hindi scripts.
@@ -79,7 +90,7 @@ _Image: state-machine diagram (5 boxes + ESCALATE arrow)_
 
 ---
 
-# 7. What it depends on — honestly
+# 8. What it depends on — honestly
 
 | Depends on | Live behavior | Keyless fallback (this demo) |
 |---|---|---|
@@ -94,7 +105,7 @@ _Image: dependency table as shown_
 
 ---
 
-# 8. Launch plan + how we measure
+# 9. Launch plan + how we measure
 
 1. Public repo + keyless `docker compose up` demo (today).
 2. Paid Twilio IN number + DLT registration + prod Postgres.
@@ -105,7 +116,7 @@ _Image: pilot scorecard table_
 
 ---
 
-# 9. The ask
+# 10. The ask
 
 - For the finale: (1) a real PSTN number + DLT support so judges' own phones ring live; (2) one pilot clinic partner for a ≥50-patient trial measured on attended care; (3) sponsor-API tracing credit.
 - Kill clause, stated upfront: if attended-care rate does not beat baseline, we kill the impact claim. Bookings alone prove nothing.
