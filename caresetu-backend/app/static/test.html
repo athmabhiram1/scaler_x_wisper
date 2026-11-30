@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CareSetu — Backend Test Page (not product UI)</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:860px;margin:1.5rem auto;padding:0 1rem;color:#111}
+section{border:1px solid #ddd;border-radius:8px;padding:1rem;margin:1rem 0}
+label{display:block;margin:.4rem 0 .1rem;font-size:.9rem;color:#333}
+input,select{width:100%;padding:.4rem;font-size:1rem;box-sizing:border-box}
+button{margin:.4rem .4rem .4rem 0;padding:.5rem 1rem;font-size:1rem;cursor:pointer}
+pre{background:#111;color:#0f0;padding:.6rem;border-radius:6px;overflow:auto;max-height:320px;font-size:.8rem}
+.status{font-weight:bold;margin:.3rem 0}
+.slotbtn{display:inline-block;margin:.2rem;padding:.3rem .6rem;border:1px solid #888;border-radius:6px;background:#f3f4f6;cursor:pointer;font-size:.85rem}
+small{color:#555}
+</style>
+</head>
+<body>
+<h1>CareSetu — Backend Test Page</h1>
+<p><small>Dev-only harness. Calls existing endpoints only. No secrets. Works with <code>MOCK_MODE=true</code> + empty <code>.env</code>.</small></p>
+
+<!-- 1) Health -->
+<section id="s-health">
+<h2>1) Health</h2>
+<button id="b-health">GET /healthz</button>
+<div class="status" id="st-health">—</div>
+<pre id="o-health">{}</pre>
+</section>
+
+<!-- 2) Intake -->
+<section id="s-intake">
+<h2>2) Intake</h2>
+<label>Name</label><input id="i-name" value="Test Amma">
+<label>Phone (10 digit)</label><input id="i-phone" value="9876543210">
+<label>Lang</label>
+<select id="i-lang"><option value="hi" selected>hi</option><option value="en">en</option></select>
+<button id="b-intake">POST /api/intake/start</button>
+<div class="status" id="st-intake">—</div>
+<pre id="o-intake">{}</pre>
+</section>
+
+<!-- 3) Slots -->
+<section id="s-slots">
+<h2>3) Slots</h2>
+<label>record_id</label><input id="i-rec" value="">
+<label>Date (YYYY-MM-DD)</label><input id="i-date" value="2026-12-01">
+<button id="b-slots">POST /api/slots/check</button>
+<div class="status" id="st-slots">—</div>
+<div id="slotbtns"></div>
+<pre id="o-slots">{}</pre>
+</section>
+
+<!-- 4) Confirm -->
+<section id="s-confirm">
+<h2>4) Confirm</h2>
+<label>start_utc (pick a slot button above, or paste)</label><input id="i-start" value="">
+<label>Confirm word</label>
+<select id="i-confirm"><option selected>CONFIRM</option><option>CANCEL</option></select>
+<label><input type="checkbox" id="i-consent" checked style="width:auto"> consent=true</label>
+<button id="b-confirm">POST /api/bookings/confirm</button>
+<div class="status" id="st-confirm">—</div>
+<pre id="o-confirm">{}</pre>
+</section>
+
+<!-- 5) Track -->
+<section id="s-track">
+<h2>5) Track</h2>
+<label>booking_ref (e.g. CS-XXXXX)</label><input id="i-ref" value="">
+<button id="b-track">GET /api/track/:ref</button>
+<div class="status" id="st-track">—</div>
+<pre id="o-track">{}</pre>
+</section>
+
+<!-- 6) Operator record -->
+<section id="s-record">
+<h2>6) Operator record</h2>
+<label>record id</label><input id="i-opid" value="">
+<label>test token</label><input id="i-token" value="test-token">
+<button id="b-record">GET /api/records/:id</button>
+<div class="status" id="st-record">—</div>
+<pre id="o-record">{}</pre>
+</section>
+
+<!-- 7) WS check -->
+<section id="s-ws">
+<h2>7) WS check</h2>
+<label>record_id (optional; defaults to slots record_id)</label><input id="i-wsrec" value="">
+<button id="b-ws">Connect /ws/media</button>
+<div class="status" id="st-ws">—</div>
+<pre id="o-ws">{}</pre>
+</section>
+
+<script>
+const $=id=>document.getElementById(id);
+function show(outEl,stEl,obj,okMsg,failMsg){
+  $(outEl).textContent=JSON.stringify(obj,null,2);
+  $(stEl).textContent=obj&&obj.__httpError?("FAIL: "+failMsg+" (HTTP "+obj.__httpError+")"):("OK: "+okMsg);
+}
+async function post(path,body){
+  const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  let j; try{j=await r.json();}catch(e){j={raw:"(non-JSON)"};}
+  if(!r.ok) j={__httpError:r.status,...(typeof j==="object"?j:{raw:j})};
+  j.__status=r.status; return j;
+}
+async function get(path){
+  const r=await fetch(path); let j; try{j=await r.json();}catch(e){j={raw:"(non-JSON)"};}
+  if(!r.ok) j={__httpError:r.status,...(typeof j==="object"?j:{raw:j})};
+  j.__status=r.status; return j;
+}
+$("b-health").onclick=async()=>{
+  const j=await get("/healthz");
+  show("o-health","st-health",j,`ok=${j.ok} db=${j.db} slots=${j.seed_slots_count} mock=${j.mock}`,"/healthz failed");
+};
+$("b-intake").onclick=async()=>{
+  const j=await post("/api/intake/start",{name:$("i-name").value,phone_10digit:$("i-phone").value,lang:$("i-lang").value});
+  if(j.record_id){$("i-rec").value=j.record_id;$("i-opid").value=j.record_id;$("i-wsrec").value=j.record_id;}
+  show("o-intake","st-intake",j,`state=${j.state} prompt=${(j.prompt||"").slice(0,60)}`,"intake failed");
+};
+$("b-slots").onclick=async()=>{
+  const j=await post("/api/slots/check",{record_id:$("i-rec").value,date:$("i-date").value,timeZone:"Asia/Kolkata"});
+  const box=$("slotbtns"); box.innerHTML="";
+  (j.slots||[]).slice(0,12).forEach(s=>{
+    const b=document.createElement("button"); b.className="slotbtn"; b.textContent=s.start_utc+" · "+(s.clinic||"");
+    b.onclick=()=>{$("i-start").value=s.start_utc;};
+    box.appendChild(b);
+  });
+  show("o-slots","st-slots",j,`count=${j.count} mock=${j.mock}`,"slots failed");
+};
+$("b-confirm").onclick=async()=>{
+  const body={record_id:$("i-rec").value,start_utc:$("i-start").value||"DUMMY",
+    attendee:{name:$("i-name").value,phoneNumber:$("i-phone").value,timeZone:"Asia/Kolkata",language:$("i-lang").value},
+    confirm:$("i-confirm").value,consent:$("i-consent").checked};
+  // CANCEL needs no slot: omit start noise but keep shape (server ignores it on CANCEL path after word check? sends anyway)
+  const j=await post("/api/bookings/confirm",body);
+  if(j.booking_ref)$("i-ref").value=j.booking_ref;
+  show("o-confirm","st-confirm",j,`ref=${j.booking_ref||"-"} cal=${j.cal_uid||j.status} sms=${j.status}`,"confirm failed");
+};
+$("b-track").onclick=async()=>{
+  const j=await get("/api/track/"+encodeURIComponent($("i-ref").value.trim()));
+  show("o-track","st-track",j,`status=${j.status} slot=${j.slot_utc}`,"track failed");
+};
+$("b-record").onclick=async()=>{
+  const id=$("i-opid").value.trim();
+  const r=await fetch("/api/records/"+encodeURIComponent(id),{headers:{Authorization:"Bearer "+$("i-token").value.trim()}});
+  let j; try{j=await r.json();}catch(e){j={raw:"(non-JSON)"};}
+  if(!r.ok) j={__httpError:r.status,...j};
+  j.__status=r.status;
+  show("o-record","st-record",j,j.ok?`record found, keys=${Object.keys(j.record||{}).join(",")}`:"record fetch failed","record failed");
+};
+$("b-ws").onclick=()=>{
+  const rec=$("i-wsrec").value||$("i-rec").value||"test-record";
+  const proto=location.protocol==="https:"?"wss":"ws";
+  let ws; try{ws=new WebSocket(proto+"://"+location.host+"/ws/media");}catch(e){$("o-ws").textContent=String(e);$("st-ws").textContent="FAIL: ws construct";return;}
+  $("st-ws").textContent="connecting…";
+  ws.onopen=()=>{ws.send(JSON.stringify({record_id:rec}));$("st-ws").textContent="open, sent record_id, waiting…";};
+  ws.onmessage=e=>{$("o-ws").textContent=e.data;$("st-ws").textContent="OK: fixture transcript received";ws.close();};
+  ws.onerror=()=>{$("st-ws").textContent="FAIL: ws error";};
+  ws.onclose=e=>{if($("st-ws").textContent.startsWith("connecting")||$("st-ws").textContent.startsWith("open"))$("st-ws").textContent="closed code="+e.code;};
+  setTimeout(()=>{try{ws.close();}catch(e){}},8000);
+};
+</script>
+</body>
+</html>

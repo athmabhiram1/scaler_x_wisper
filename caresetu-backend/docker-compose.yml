@@ -1,0 +1,61 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: caresetu
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d caresetu"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    restart: unless-stopped
+    # No env_file on purpose: the app boots with NO .env file at all.
+    # `cp .env.example .env` is still honoured via ${VAR} interpolation below.
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://postgres:postgres@db:5432/caresetu}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
+      CAL_API_KEY: ${CAL_API_KEY:-}
+      CAL_EVENT_TYPE_ID: ${CAL_EVENT_TYPE_ID:-}
+      CAL_WEBHOOK_SECRET: ${CAL_WEBHOOK_SECRET:-}
+      DEEPGRAM_API_KEY: ${DEEPGRAM_API_KEY:-}
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+      TWILIO_FROM_NUMBER: ${TWILIO_FROM_NUMBER:-}
+      OPERATOR_TOKEN: ${OPERATOR_TOKEN:-}
+      MOCK_MODE: ${MOCK_MODE:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/healthz || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build:
+      context: ../caresetu-web
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      # Empty = browser calls same-origin /backend/* on :3000; Next rewrites
+      # it to the api service. No secrets here (NEXT_PUBLIC_* only).
+      NEXT_PUBLIC_API_URL: ""
+      BACKEND_URL: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  pgdata:
